@@ -96,6 +96,8 @@ npx serve -l 8765
 | macOS | `dist/PythonMaster-1.0.0-macOS.dmg`（约 8 MB） | `bash desktop/build_dmg.sh` | 双击打开镜像，把 `Python Master.app` 拖进 `Applications` 即安装。应用为本机 ad-hoc 签名（未公证），从网络下载后首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」一次 |
 | iPad / iPhone | `dist/PythonMaster-iPadOS-1.0.0.ipa`（未签名，约 5.6 MB） | `bash ios/build_ipa.sh`（本地交叉编译，无需 Xcode） | iPadOS 15+，iPad / iPhone 通用。IPA 未签名，不能双击安装，需自签工具安装（AltStore / Sideloadly / 爱思助手 / TrollStore 等）；免费 Apple ID 自签 7 天有效，付费开发者账号 1 年 |
 
+iPad 横屏布局：`css/style.css` 为 1000~1120px 宽横屏设备（iPad mini 5 / 9.7 / 10.2 等 1024~1112pt）单独设了一档：模块排布与比例和 macOS 桌面版完全一致（左侧 196px 导航 + 4 列统计卡 + 成长进度/今日学习 1:1 + 荣誉奖杯/今日目标、最近记录/CTA 均 1.28:1 + 奖杯 5 列），仅内部字号、图标、间距等比缩小；iPad Pro / Air 等 ≥1133px 宽横屏直接套用桌面版规则；竖屏（768px）仍是抽屉式移动布局。
+
 iPadOS 版工程在 `ios/`：`main.m`（Objective-C：UIApplication + WKWebView + POSIX 本地 HTTP 服务 + PHPicker 选头像）、`Info.plist`、`AppIcon-1024.png`、`build_ipa.sh`。构建依赖开源的 theos `iPhoneOS16.5.sdk`（仅本机使用、不入库），首次构建前执行：
 
 ```bash
