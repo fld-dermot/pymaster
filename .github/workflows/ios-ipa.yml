@@ -1,0 +1,92 @@
+name: Build iPadOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "js/**"
+      - "css/**"
+      - "index.html"
+      - "data/*.json"
+      - ".github/workflows/ios-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: 组装应用包（网页资源 + 内置 Pyodide + 图标资源）
+        run: |
+          set -euo pipefail
+          APP="build/Payload/PythonMaster.app"
+          mkdir -p "$APP/web/data" "$APP/web/pyodide"
+          cp index.html "$APP/web/"
+          cp -R css js "$APP/web/"
+          for f in curriculum.json quizzes.json reference.json; do cp "data/$f" "$APP/web/data/"; done
+          for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do
+            curl -fsSL --retry 3 -o "$APP/web/pyodide/$f" "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/$f"
+          done
+          cp ios/Info.plist "$APP/Info.plist"
+          printf 'APPL????' > "$APP/PkgInfo"
+          # 资源目录：图标 + 启动背景色（actool 生成 Assets.car 与部分 Info 键）
+          mkdir -p build/assets
+          xcrun actool ios/Assets.xcassets --compile build/assets --platform iphoneos \
+            --minimum-deployment-target 15.0 --app-icon AppIcon \
+            --output-partial-info-plist build/assets/partial.plist \
+            --output-format human-readable-text --errors --warnings
+          cp build/assets/Assets.car "$APP/Assets.car"
+          python3 ios/merge_plist.py "$APP/Info.plist" build/assets/partial.plist
+          rm -f build/assets/partial.plist
+
+      - name: 编译 arm64 可执行文件
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun -sdk iphoneos swiftc -O -parse-as-library \
+            -target arm64-apple-ios15.0 -sdk "$SDK" \
+            ios/main.swift -o build/Payload/PythonMaster.app/PythonMaster
+          file build/Payload/PythonMaster.app/PythonMaster
+          plutil -lint build/Payload/PythonMaster.app/Info.plist
+
+      - name: 签名（ad-hoc）并打包 IPA
+        run: |
+          set -euo pipefail
+          codesign --force --sign - --timestamp=none "build/Payload/PythonMaster.app"
+          cd build
+          zip -qry PythonMaster-iOS-1.0.0-unsigned.ipa Payload
+          unzip -l PythonMaster-iOS-1.0.0-unsigned.ipa | head -25
+          ls -lh PythonMaster-iOS-1.0.0-unsigned.ipa
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: build/PythonMaster-iOS-1.0.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 发布到 ios-build 分支（便于直接下载）
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p publish && cd publish
+          git init -q -b ios-build
+          cp ../build/PythonMaster-iOS-1.0.0-unsigned.ipa "PythonMaster-iPadOS-1.0.0.ipa"
+          printf '# iOS 构建产物\n\n- PythonMaster-iPadOS-1.0.0.ipa：未签名 IPA，需自签安装（AltStore / Sideloadly / 爱思助手等）\n- 由 GitHub Actions 自动生成，每次构建覆盖本分支\n' > README.md
+          git add .
+          git -c user.email="actions@users.noreply.github.com" -c user.name="github-actions" commit -qm "iOS IPA build #${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ios-build
