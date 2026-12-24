@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="PyMaster · Python 大师之路：基于 Python 官方中文文档的本地优先 Python 学习应用，含 66 节教程、可运行案例、闯关奖杯、浏览器内 Python 解释器与语法查询库。" />
+  <title>PyMaster · Python 大师之路</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='30' fill='%23ffd43b'%3EPy%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/" aria-label="PyMaster 首页">
+        <span class="brand-logo"><span>Py</span></span>
+        <span class="brand-text"><b>PyMaster</b><small>Python 大师之路</small></span>
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="主导航">
+        <a href="#/" data-nav="home"><span data-ic="home"></span>首页看板</a>
+        <a href="#/learn" data-nav="learn"><span data-ic="book"></span>学习路径</a>
+        <a href="#/reference" data-nav="reference"><span data-ic="search"></span>语法查询</a>
+        <a href="#/playground" data-nav="playground"><span data-ic="terminal"></span>演练场</a>
+      </nav>
+      <div class="topbar-right">
+        <span class="lv-chip" id="lvChip">Lv.1 青铜学徒</span>
+        <a class="top-avatar" id="topAvatar" href="#/" title="回到首页看板"></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="site-foot">
+    <span>PyMaster · Python 大师之路 —— 本地优先的 Python 学习应用</span>
+    <span>教程正文来自 <a href="https://docs.python.org/zh-cn/3/tutorial/" target="_blank" rel="noopener">docs.python.org</a>（PSF 许可协议）· 学习数据保存在本机浏览器</span>
+  </footer>
+
+  <nav class="tabbar" id="tabbar" aria-label="底部导航">
+    <a href="#/" data-nav="home"><span data-ic="home"></span><b>首页</b></a>
+    <a href="#/learn" data-nav="learn"><span data-ic="book"></span><b>学习</b></a>
+    <a href="#/reference" data-nav="reference"><span data-ic="search"></span><b>查询</b></a>
+    <a href="#/playground" data-nav="playground"><span data-ic="terminal"></span><b>演练</b></a>
+  </nav>
+
+  <noscript>本应用需要启用 JavaScript 才能运行。</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
