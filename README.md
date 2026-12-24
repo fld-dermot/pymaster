@@ -89,6 +89,16 @@ npx serve -l 8765
 - **工作原理**：应用启动时在 `127.0.0.1:17865`（被占用则顺延）起一个仅本机可访问的静态服务，WKWebView 加载其中的页面；`js/py-worker.js` 会优先探测同源 `pyodide/` 目录，命中则用内置解释器，否则回退 CDN（网页版仍是 CDN）
 - **数据存储**：桌面版使用独立的 WebKit 本地存储（与浏览器网页版互不影响），窗口关闭即退出应用，学习数据自动保存
 
+### 安装包（DMG / IPA）
+
+| 平台 | 产物 | 生成方式 | 说明 |
+|---|---|---|---|
+| macOS | `dist/PythonMaster-1.0.0-macOS.dmg`（约 8 MB） | `bash desktop/build_dmg.sh` | 双击打开镜像，把 `Python Master.app` 拖进 `Applications` 即安装。应用为本机 ad-hoc 签名（未公证），从网络下载后首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」一次 |
+| iPad / iPhone | `dist/PythonMaster-iPadOS-1.0.0.ipa`（未签名） | 推送到 GitHub 后由 Actions 自动构建（`.github/workflows/ios-ipa.yml`，runner `macos-15`） | iPadOS 15+，iPad / iPhone 通用。IPA 未签名，不能双击安装，需自签工具安装（AltStore / Sideloadly / 爱思助手 / TrollStore 等）；免费 Apple ID 自签 7 天有效，付费开发者账号 1 年 |
+
+iPadOS 版工程在 `ios/`：`main.swift`（UIApplication + WKWebView + 本地 HTTP 服务 + PHPicker 选头像）、`Info.plist`、`Assets.xcassets/`（1024 图标 + 启动背景色）、`merge_plist.py`（合并 actool 生成的 Info 键）。构建产物另发布在 `ios-build` 分支：
+`https://github.com/fld-dermot/pymaster/raw/ios-build/PythonMaster-iPadOS-1.0.0.ipa`
+
 ---
 
 
@@ -119,11 +129,19 @@ npx serve -l 8765
 │       ├── settings.js       # 设置
 │       ├── reference.js      # 语法查询库
 │       └── playground.js     # 编程实验室
+├── .github/workflows/
+│   └── ios-ipa.yml           # iPadOS 版云端构建：swiftc 交叉编译 → ad-hoc 签名 → 打包 IPA → 发布 ios-build 分支
+├── ios/                      # iPadOS / iPhone 版（iOS 15+）
+│   ├── main.swift            # 原生外壳：本地 HTTP 服务 + WKWebView + PHPicker 头像选择
+│   ├── Info.plist            # Bundle ID：cn.fld-dermot.pymaster.ios，iPad / iPhone 通用
+│   ├── Assets.xcassets/      # AppIcon（1024 不透明）+ LaunchBackground 启动色
+│   └── merge_plist.py        # 合并 actool 生成的 Info 键
 ├── desktop/                  # macOS 桌面单机版
 │   ├── main.swift            # 原生外壳：本地 HTTP 服务 + WKWebView 窗口 + 菜单 + 文件选择
 │   ├── Info.plist            # 应用包信息（Bundle ID：cn.fld-dermot.pymaster）
 │   ├── AppIcon.icns          # 应用图标（深蓝底 + Python 双蛇）
 │   ├── build.sh              # 一键打包：下载/复用 Pyodide → 组装 .app → 编译 Swift → 临时签名
+│   ├── build_dmg.sh          # 生成安装镜像 dist/PythonMaster-<版本>-macOS.dmg（含 Applications 快捷方式）
 │   └── vendor/pyodide/       # 内置解释器文件（构建产物，不入库）
 ├── data/
 │   ├── curriculum.json       # 8 章 66 节课程正文（清洗后的官方教程 HTML）+ 可运行案例
