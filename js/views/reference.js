@@ -138,7 +138,7 @@ export async function renderReference(root, ctx) {
         ${syntax.length ? `<div class="ref-block"><span class="ref-block-label">语法 / 说明</span>${syntax.map((s) => `<pre class="ref-pre"><code>${highlightPython(s)}</code></pre>`).join("")}</div>` : ""}
         ${hasExample ? `<div class="ref-block"><span class="ref-block-label">示例代码</span>
           <div class="code-card compact"><div class="code-card-bar"><span class="code-dots"><i></i><i></i><i></i></span><span>Python</span>
-            <span class="code-actions"><button class="code-copy" data-copy-code="${esc(e.example)}">${icon("copy", 13)} 复制</button><button class="code-run" data-run-code="${esc(e.example)}" data-run-stdin="${esc(e.example_stdin || "")}">${icon("play", 12)} 在演练场运行</button></span></div>
+            <span class="code-actions"><button class="code-copy" data-copy-code="${esc(e.example)}">${icon("copy", 13)} 复制</button><button class="code-run" data-run-code="${esc(e.example)}" data-run-stdin="${esc(e.example_stdin || "")}">${icon("play", 12)} 在实验室运行</button></span></div>
             <pre class="code-block"><code>${highlightPython(e.example)}</code></pre></div></div>` : ""}
         <div class="ref-foot">
           <a class="ref-link" href="${esc(e.url)}" target="_blank" rel="noopener">${icon("external", 14)} 查看官方文档原文</a>

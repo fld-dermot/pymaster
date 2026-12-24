@@ -1,6 +1,6 @@
-// 学习状态：localStorage 持久化、进度 / 等级 / 奖杯 / 每日统计
+// 学习状态：localStorage 持久化、进度 / 等级 / 奖杯 / 每日统计 / 今日目标 / 学习时长 / 最近记录
 import { Data } from "./data.js";
-import { LEVELS, SPECIAL_TROPHIES } from "./defs.js";
+import { LEVELS, SPECIAL_TROPHIES, RANK_TROPHIES } from "./defs.js";
 
 const KEY = "pymaster_state_v1";
 
@@ -11,20 +11,27 @@ export function dateKey(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+export function cleanTitle(t) {
+  return String(t || "").replace(/^\d+(\.\d+)*\.\s*/, "").trim();
+}
+
 function defaultState() {
   return {
     profile: {
       name: "易总",
-      motto: "每天进步一点点，Python 大师不是梦。",
-      intro: "我正在系统学习 Python：从语法速览到标准库，边学边练、闯关升级。这里记录我的每一步成长。",
+      motto: "每天进步一点点，终将成为自己的大师。",
+      intro: "热爱编程，探索无限可能！",
       photo: "",
       joined: dateKey(),
     },
     lessons: {},      // lessonId -> { done: true, ts }
     checkpoints: {},  // chapterId -> { passed, score, best, attempts, ts, passedAt }
-    daily: {},        // 'YYYY-MM-DD' -> { lessons, quiz, quizTry, runs }
+    daily: {},        // 'YYYY-MM-DD' -> { lessons, quiz, quizTry, runs, seconds }
     stats: { runs: 0 },
     trophies: {},     // trophyId -> ts
+    totalSeconds: 0,  // 累计学习时长（秒）
+    goals: null,      // { date, items: [{ id, text, kind, done? }] }
+    activity: [],     // [{ t, kind, text, link, ref }] 最近学习记录（新→旧）
   };
 }
 
@@ -36,8 +43,15 @@ function normalize(raw) {
   s.lessons = raw.lessons || {};
   s.checkpoints = raw.checkpoints || {};
   s.daily = raw.daily || {};
+  for (const k of Object.keys(s.daily)) {
+    const d = s.daily[k] || {};
+    s.daily[k] = { lessons: d.lessons || 0, quiz: d.quiz || 0, quizTry: d.quizTry || 0, runs: d.runs || 0, seconds: d.seconds || 0 };
+  }
   s.stats = { runs: 0, ...(raw.stats || {}) };
   s.trophies = raw.trophies || {};
+  s.totalSeconds = Number(raw.totalSeconds) || 0;
+  s.goals = raw.goals && Array.isArray(raw.goals.items) ? raw.goals : null;
+  s.activity = Array.isArray(raw.activity) ? raw.activity : [];
   return s;
 }
 
@@ -58,9 +72,9 @@ function save() {
 }
 
 function dayEntry(key = dateKey()) {
-  if (!state.daily[key]) state.daily[key] = { lessons: 0, quiz: 0, quizTry: 0, runs: 0 };
+  if (!state.daily[key]) state.daily[key] = { lessons: 0, quiz: 0, quizTry: 0, runs: 0, seconds: 0 };
   const d = state.daily[key];
-  d.lessons = d.lessons || 0; d.quiz = d.quiz || 0; d.quizTry = d.quizTry || 0; d.runs = d.runs || 0;
+  d.lessons = d.lessons || 0; d.quiz = d.quiz || 0; d.quizTry = d.quizTry || 0; d.runs = d.runs || 0; d.seconds = d.seconds || 0;
   return d;
 }
 
@@ -97,15 +111,18 @@ export const Store = {
   isLessonDone(id) { return !!(state.lessons[id] && state.lessons[id].done); },
 
   setLessonDone(id, done) {
-    if (!Data.lessonMap.has(id)) return { changed: false, newTrophies: [] };
+    const lesson = Data.lessonMap.get(id);
+    if (!lesson) return { changed: false, newTrophies: [] };
     const was = this.isLessonDone(id);
     if (was === done) return { changed: false, newTrophies: [] };
     if (done) {
       state.lessons[id] = { done: true, ts: Date.now() };
       bumpDaily("lessons", 1);
+      this.logActivity("lesson", `完成：${cleanTitle(lesson.title)}`, `#/learn/${lesson.chapterId}/${lesson.anchor}`, id);
     } else {
       delete state.lessons[id];
       bumpDaily("lessons", -1);
+      state.activity = state.activity.filter((a) => a.ref !== id || a.kind !== "lesson");
     }
     const newTrophies = this.checkSpecialTrophies();
     save();
@@ -149,6 +166,15 @@ export const Store = {
     return null;
   },
 
+  // 下一个待挑战的闯关（用于「开始闯关」按钮）
+  getNextCheckpoint() {
+    for (const ch of Data.chapters) {
+      if (!this.isChapterUnlocked(ch.id)) continue;
+      if (!(state.checkpoints[ch.id] && state.checkpoints[ch.id].passed)) return ch;
+    }
+    return null;
+  },
+
   // ---------- 闯关 ----------
   submitCheckpoint(cid, score, passed) {
     const ch = Data.chapterMap.get(cid);
@@ -169,6 +195,11 @@ export const Store = {
       bumpDaily("quizTry", 1);
     }
     state.checkpoints[cid] = entry;
+    if (ch) {
+      const total = ch.quiz_count || 5;
+      const pct = Math.min(100, Math.round((score / total) * 100));
+      this.logActivity("quiz", `挑战：${ch.title}闯关（得分 ${pct} 分）`, `#/checkpoint/${cid}`, cid);
+    }
     const newTrophies = [];
     if (passed && ch && !state.trophies[ch.trophy.id]) {
       state.trophies[ch.trophy.id] = Date.now();
@@ -186,12 +217,106 @@ export const Store = {
   },
 
   // ---------- 代码运行统计 ----------
-  recordRun() {
+  recordRun(source = "") {
     state.stats.runs = (state.stats.runs || 0) + 1;
-    bumpDaily("runs", 1);
+    const d = dayEntry();
+    d.runs += 1;
+    d.runs = Math.max(0, d.runs);
+    if (d.runs === 1) {
+      const text = source === "lesson" ? "练习：运行课程案例代码" : source === "reference" ? "练习：在演练场验证语法示例" : "练习：在编程实验室运行代码";
+      this.logActivity("run", text, "#/playground", "run");
+    }
     const newTrophies = this.checkSpecialTrophies();
     save();
     return { runs: state.stats.runs, newTrophies };
+  },
+
+  // ---------- 学习时长 ----------
+  addStudySeconds(sec = 10) {
+    if (!(sec > 0)) return;
+    state.totalSeconds = (state.totalSeconds || 0) + sec;
+    dayEntry().seconds += sec;
+    save();
+  },
+
+  getTotalSeconds() { return state.totalSeconds || 0; },
+  getTodaySeconds() { return (state.daily[dateKey()] && state.daily[dateKey()].seconds) || 0 },
+  getTodayRuns() { return (state.daily[dateKey()] && state.daily[dateKey()].runs) || 0 },
+  getTodayDone() {
+    const d = state.daily[dateKey()] || {};
+    return (d.lessons || 0) + (d.quiz || 0);
+  },
+
+  // ---------- 今日学习目标 ----------
+  defaultGoals() {
+    const next = this.getNextTask();
+    const ch = next ? next.chapter : Data.chapters[Data.chapters.length - 1];
+    return [
+      { id: "g1", kind: "lesson", text: `完成第${ch.order}章：${ch.title}的学习` },
+      { id: "g2", kind: "run", text: "完成一次代码练习" },
+      { id: "g3", kind: "quiz", text: `挑战闯关：${ch.title}` },
+    ];
+  },
+
+  getGoals() {
+    const today = dateKey();
+    if (!state.goals || state.goals.date !== today) {
+      state.goals = { date: today, items: this.defaultGoals() };
+      save();
+    }
+    return state.goals.items;
+  },
+
+  isGoalDone(item) {
+    const d = state.daily[dateKey()] || {};
+    switch (item.kind) {
+      case "lesson": return (d.lessons || 0) > 0;
+      case "run": return (d.runs || 0) > 0;
+      case "quiz": return (d.quiz || 0) + (d.quizTry || 0) > 0;
+      default: return !!item.done;
+    }
+  },
+
+  // entries: [{ id?, text }]；已有 id 的更新文本，没有 id 的作为自定义目标新增
+  setGoals(entries = []) {
+    this.getGoals();
+    const old = state.goals.items || [];
+    const next = [];
+    entries.forEach((e, i) => {
+      const text = String((e && e.text) || "").trim().slice(0, 60);
+      if (!text) return;
+      const prev = e.id ? old.find((g) => g.id === e.id) : null;
+      if (prev) {
+        if (next.every((n) => n.id !== prev.id)) next.push({ ...prev, text });
+      } else {
+        next.push({ id: `g_${Date.now()}_${i}`, kind: "custom", text, done: false });
+      }
+    });
+    state.goals.items = next.slice(0, 8);
+    save();
+    return state.goals.items;
+  },
+
+  toggleCustomGoal(id) {
+    const it = (state.goals && state.goals.items || []).find((g) => g.id === id);
+    if (!it || it.kind !== "custom") return false;
+    it.done = !it.done;
+    save();
+    return true;
+  },
+
+  goalItem(id) {
+    return ((state.goals && state.goals.items) || []).find((g) => g.id === id) || null;
+  },
+
+  // ---------- 最近学习记录 ----------
+  logActivity(kind, text, link = "", ref = "") {
+    state.activity.unshift({ t: Date.now(), kind, text, link, ref });
+    if (state.activity.length > 40) state.activity.length = 40;
+  },
+
+  getRecentActivity(n = 3) {
+    return state.activity.slice(0, n);
   },
 
   // ---------- 资料 ----------
@@ -236,7 +361,7 @@ export const Store = {
   getStreak() {
     const active = (key) => {
       const d = state.daily[key];
-      return !!d && (d.lessons || d.quiz || d.quizTry || d.runs) > 0;
+      return !!d && ((d.lessons || 0) + (d.quiz || 0) + (d.quizTry || 0) + (d.runs || 0) > 0 || (d.seconds || 0) >= 60);
     };
     let cursor = new Date();
     if (!active(dateKey(cursor))) cursor = shiftDate(cursor, -1);
@@ -248,18 +373,25 @@ export const Store = {
     return streak;
   },
 
+  isTodayActive() {
+    const d = state.daily[dateKey()];
+    return !!d && ((d.lessons || 0) + (d.quiz || 0) + (d.quizTry || 0) + (d.runs || 0) > 0 || (d.seconds || 0) >= 60);
+  },
+
   getDailySeries(days = 14) {
     const out = [];
     const today = new Date();
     for (let i = days - 1; i >= 0; i--) {
       const d = shiftDate(today, -i);
       const key = dateKey(d);
-      const e = state.daily[key] || { lessons: 0, quiz: 0, quizTry: 0, runs: 0 };
+      const e = state.daily[key] || { lessons: 0, quiz: 0, quizTry: 0, runs: 0, seconds: 0 };
       out.push({
         key, date: d, label: `${d.getMonth() + 1}/${d.getDate()}`,
         weekday: "日一二三四五六"[d.getDay()],
         isToday: i === 0, done: (e.lessons || 0) + (e.quiz || 0),
         lessons: e.lessons || 0, quiz: e.quiz || 0, quizTry: e.quizTry || 0, runs: e.runs || 0,
+        seconds: e.seconds || 0,
+        activity: (e.lessons || 0) + (e.quiz || 0) + (e.runs || 0),
       });
     }
     return out;
@@ -269,7 +401,7 @@ export const Store = {
     const today = new Date();
     const sum = (offset) => {
       const d = state.daily[dateKey(shiftDate(today, offset))] || {};
-      return { done: (d.lessons || 0) + (d.quiz || 0), lessons: d.lessons || 0, quiz: d.quiz || 0, runs: d.runs || 0 };
+      return { done: (d.lessons || 0) + (d.quiz || 0), lessons: d.lessons || 0, quiz: d.quiz || 0, runs: d.runs || 0, seconds: d.seconds || 0 };
     };
     const t = sum(0), y = sum(-1);
     let thisWeek = 0, lastWeek = 0;
@@ -297,7 +429,28 @@ export const Store = {
   },
 
   trophyDef(id) {
+    const rank = RANK_TROPHIES.find((t) => t.id === id);
+    if (rank) return { ...rank, kind: "rank" };
     return TROPHY_DEFS().find((t) => t.id === id) || null;
+  },
+
+  // 段位奖杯是否已达成
+  rankEarned(t) {
+    return this.getLevel().lv >= (t.minLv || 1);
+  },
+
+  // 奖杯总览：段位 5 + 章节 8 + 特别 3
+  getTrophySummary() {
+    const lv = this.getLevel().lv;
+    const ranks = RANK_TROPHIES.map((t) => ({ ...t, kind: "rank", earned: lv >= t.minLv }));
+    const chapters = Data.chapters.map((ch) => ({
+      ...ch.trophy, color: ch.accent, icon: String(ch.order).padStart(2, "0"), kind: "chapter", chapterId: ch.id,
+      earned: !!state.trophies[ch.trophy.id],
+    }));
+    const specials = SPECIAL_TROPHIES.map((t) => ({ ...t, kind: "special", earned: !!state.trophies[t.id] }));
+    const earned = ranks.filter((t) => t.earned).length + chapters.filter((t) => t.earned).length + specials.filter((t) => t.earned).length;
+    const total = ranks.length + chapters.length + specials.length;
+    return { ranks, chapters, specials, earned, total };
   },
 
   resetAll() {

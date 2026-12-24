@@ -1,16 +1,23 @@
-// 应用入口：哈希路由、全局导航、顶栏状态
+// 应用入口：哈希路由、侧边导航、移动端抽屉、学习时长计时、全局交互
 import { loadCore } from "./data.js";
 import { Store } from "./store.js";
-import { icon, esc } from "./ui.js";
+import { icon, esc, pyLogoSVG } from "./ui.js";
 import { renderDashboard } from "./views/dashboard.js";
 import { renderLearn, renderChapter } from "./views/learn.js";
 import { renderLesson } from "./views/lesson.js";
 import { renderCheckpoint } from "./views/checkpoint.js";
 import { renderReference } from "./views/reference.js";
 import { renderPlayground } from "./views/playground.js";
+import { renderChallenges } from "./views/challenges.js";
+import { renderStats } from "./views/stats.js";
+import { renderProfile } from "./views/profile.js";
+import { renderSettings } from "./views/settings.js";
 
 const view = document.getElementById("view");
+const sidebar = document.getElementById("sidebar");
+const sbMask = document.getElementById("sbMask");
 let routeSeq = 0;
+let currentRoute = { name: "dashboard" };
 
 function parseHash() {
   const raw = location.hash.replace(/^#/, "");
@@ -24,46 +31,54 @@ function parseHash() {
   if (parts[0] === "checkpoint" && parts[1]) return { name: "checkpoint", cid: parts[1] };
   if (parts[0] === "reference") return { name: "reference" };
   if (parts[0] === "playground") return { name: "playground" };
+  if (parts[0] === "challenges") return { name: "challenges" };
+  if (parts[0] === "stats") return { name: "stats" };
+  if (parts[0] === "profile") return { name: "profile" };
+  if (parts[0] === "settings") return { name: "settings" };
   return { name: "dashboard" };
 }
 
-function navGroup(route) {
-  if (route.name === "dashboard") return "home";
-  if (route.name === "reference") return "reference";
-  if (route.name === "playground") return "playground";
-  return "learn";
+function navKey(route) {
+  switch (route.name) {
+    case "dashboard": return "home";
+    case "learn": case "chapter": case "lesson": return "learn";
+    case "playground": return "playground";
+    case "reference": return "reference";
+    case "challenges": case "checkpoint": return "challenges";
+    case "stats": return "stats";
+    case "profile": return "profile";
+    case "settings": return "settings";
+    default: return "home";
+  }
 }
 
-function setActiveNav(group) {
+function setActiveNav(key) {
   document.querySelectorAll("[data-nav]").forEach((a) => {
-    a.classList.toggle("active", a.dataset.nav === group);
-    if (a.dataset.nav === group) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    a.classList.toggle("active", a.dataset.nav === key);
+    if (a.dataset.nav === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
 }
 
+function openDrawer() { sidebar.classList.add("open"); sbMask.classList.add("show"); document.body.classList.add("sb-lock"); }
+function closeDrawer() { sidebar.classList.remove("open"); sbMask.classList.remove("show"); document.body.classList.remove("sb-lock"); }
+
 function updateChrome() {
   try {
-    const lv = Store.getLevel();
-    const chip = document.getElementById("lvChip");
-    if (chip) {
-      chip.innerHTML = `<i class="lv-dot" style="background:${lv.color}"></i>Lv.${lv.lv} ${esc(lv.name)}`;
-      chip.style.setProperty("--lc", lv.color);
-      chip.style.setProperty("--ls", lv.soft);
-      chip.title = `当前等级：Lv.${lv.lv} ${lv.name} · 总进度 ${lv.percent}%`;
-    }
-    const av = document.getElementById("topAvatar");
     const p = Store.state.profile;
-    if (av) {
-      av.innerHTML = p.photo ? `<img src="${p.photo}" alt="头像" />` : `<span>${esc((p.name || "易").trim().slice(0, 1))}</span>`;
+    const mAv = document.getElementById("mAvatar");
+    if (mAv) {
+      mAv.innerHTML = p.photo ? `<img src="${p.photo}" alt="头像" />` : `<span>${esc((p.name || "易").trim().slice(0, 1))}</span>`;
     }
   } catch (e) { console.warn(e); }
 }
 
 function renderRoute() {
   const route = parseHash();
+  currentRoute = route;
   const token = ++routeSeq;
   const ctx = { isStale: () => token !== routeSeq, navigate: (h) => { location.hash = h; } };
-  setActiveNav(navGroup(route));
+  setActiveNav(navKey(route));
+  closeDrawer();
   window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   try {
     switch (route.name) {
@@ -74,6 +89,10 @@ function renderRoute() {
       case "checkpoint": renderCheckpoint(view, ctx, route.cid); break;
       case "reference": renderReference(view, ctx); break;
       case "playground": renderPlayground(view, ctx); break;
+      case "challenges": renderChallenges(view, ctx); break;
+      case "stats": renderStats(view, ctx); break;
+      case "profile": renderProfile(view, ctx); break;
+      case "settings": renderSettings(view, ctx); break;
       default: renderDashboard(view, ctx);
     }
   } catch (err) {
@@ -86,13 +105,36 @@ function renderRoute() {
 }
 
 function routeTitle(route) {
-  const map = { dashboard: "首页看板", learn: "学习路径", chapter: "章节", lesson: "课程学习", checkpoint: "闯关测试", reference: "语法查询库", playground: "代码演练场" };
-  return `${map[route.name] || "学习"} · PyMaster Python 大师之路`;
+  const map = {
+    dashboard: "首页看板", learn: "学习中心", chapter: "章节", lesson: "课程学习", checkpoint: "闯关挑战",
+    reference: "语法查询库", playground: "编程实验室", challenges: "闯关挑战", stats: "学习统计", profile: "个人中心", settings: "设置",
+  };
+  return `${map[route.name] || "学习"} · Python Master`;
+}
+
+// 学习时长：在课程 / 实验室 / 闯关页面且页面可见时，每 10 秒累计一次
+const STUDY_ROUTES = new Set(["lesson", "playground", "checkpoint", "chapter"]);
+function startStudyTimer() {
+  setInterval(() => {
+    if (document.hidden) return;
+    if (!STUDY_ROUTES.has(currentRoute.name)) return;
+    Store.addStudySeconds(10);
+  }, 10000);
 }
 
 function bindGlobal() {
-  // 填充静态导航图标
+  // 品牌 logo 与静态导航图标
+  const bl = document.getElementById("brandLogo"); if (bl) bl.innerHTML = pyLogoSVG(48);
+  const sl = document.getElementById("sideLogo"); if (sl) sl.innerHTML = pyLogoSVG(34);
+  const mbl = document.getElementById("mBrandLogo"); if (mbl) mbl.innerHTML = pyLogoSVG(26);
   document.querySelectorAll("[data-ic]").forEach((el) => { el.innerHTML = icon(el.dataset.ic, 18); });
+
+  // 移动端抽屉
+  document.getElementById("btnMenu").addEventListener("click", openDrawer);
+  document.getElementById("tabMore").addEventListener("click", openDrawer);
+  sbMask.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+  sidebar.addEventListener("click", (e) => { if (e.target.closest("a[href]")) closeDrawer(); });
 
   // data-go 全局导航（按钮 / 卡片）
   document.addEventListener("click", (e) => {
@@ -131,6 +173,7 @@ async function boot() {
   updateChrome();
   if (!location.hash) location.hash = "#/";
   renderRoute();
+  startStudyTimer();
 }
 
 boot();

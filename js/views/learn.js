@@ -63,7 +63,7 @@ export function renderLearn(root, ctx) {
   root.innerHTML = `<div class="page learn-page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Learning Path · 学习路径</span>
+        <span class="eyebrow">Learning Center · 学习中心</span>
         <h1>从零到 Python 大师的 8 个关卡</h1>
         <p class="page-desc">遵循官方教程由浅入深：<b>速览 → 控制流 → 数据结构（穿插）→ 模块 → 输入输出 → 错误异常 → 类 → 标准库</b>。每节都配可运行案例；完成整章课程后参加闯关，答对 ${PASS_LINE}/5 题即可点亮奖杯并解锁下一关。</p>
       </div>
@@ -90,7 +90,7 @@ export function renderLearn(root, ctx) {
 export function renderChapter(root, ctx, cid) {
   const ch = getChapter(cid);
   if (!ch) {
-    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该章节。<a href="#/learn">返回学习路径</a></div></div>`;
+    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该章节。<a href="#/learn">返回学习中心</a></div></div>`;
     return;
   }
   const st = Store.chapterStats(cid);
@@ -127,7 +127,7 @@ export function renderChapter(root, ctx, cid) {
   }).join("");
 
   root.innerHTML = `<div class="page chapter-page" style="--accent:${ch.accent};--accent-soft:${ch.accent}1a">
-    <a class="back-link" href="#/learn">${icon("arrowLeft", 15)} 返回学习路径</a>
+    <a class="back-link" href="#/learn">${icon("arrowLeft", 15)} 返回学习中心</a>
 
     <section class="card chapter-hero">
       <div class="hero-left">
@@ -186,7 +186,7 @@ export function renderChapter(root, ctx, cid) {
         ${next ? `<div class="card next-ch-card ${st.passed ? "" : "muted"}">
           <span class="card-kicker">下一关</span>
           <div class="next-ch-inner"><span class="next-ch-icon" style="color:${next.accent};background:${next.accent}1a">${icon(next.icon, 20)}</span><div><b>${esc(next.title)}</b><span>${st.passed ? "已解锁，随时出发" : "通过本章闯关后解锁"}</span></div></div>
-        </div>` : `<div class="card next-ch-card"><span class="card-kicker">最终关</span><p class="final-note">${icon("crown", 16)} 走完这一关，你就是传奇 Python 大师！</p></div>`}
+        </div>` : `<div class="card next-ch-card"><span class="card-kicker">最终关</span><p class="final-note">${icon("crown", 16)} 走完这一关，你就是 Python 大师！</p></div>`}
       </aside>
     </div>
   </div>`;

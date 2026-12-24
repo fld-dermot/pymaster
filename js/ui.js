@@ -54,6 +54,13 @@ const ICON_PATHS = {
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   circle: '<circle cx="12" cy="12" r="9"/>',
   send: '<path d="m21 3-9.5 9.5"/><path d="M21 3 14.5 21l-3-7.5L4 10.5 21 3z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8.92a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  fileText: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+  quote: '<path d="M10 11H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 2.5-1.5 4-4 4.5"/><path d="M20 11h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6c0 2.5-1.5 4-4 4.5"/>',
+  trendUp: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  checkSquare: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.5 3 3 5-6"/>',
+  arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
 };
 
 export function icon(name, size = 18, cls = "") {
@@ -78,11 +85,11 @@ function mix(hex, target, ratio) {
 let trophySeq = 0;
 export function trophySVG(def, earned = true, size = 72) {
   const uid = `tg${++trophySeq}`;
-  const c = earned ? (def.color || "#f59e0b") : "#cbd5e1";
-  const light = earned ? mix(c, "white", 0.32) : "#eef2f7";
-  const dark = earned ? mix(c, "dark", 0.22) : "#94a3b8";
+  const c = earned ? (def.color || "#f59e0b") : "#4d5f85";
+  const light = earned ? mix(c, "white", 0.32) : "#7186ad";
+  const dark = earned ? mix(c, "dark", 0.22) : "#2c3a58";
   const label = def.icon || "★";
-  const textColor = earned ? "#ffffff" : "#64748b";
+  const textColor = earned ? "#ffffff" : "#b6c4de";
   return `<svg class="trophy-svg ${earned ? "earned" : "locked"}" width="${size}" height="${size}" viewBox="0 0 72 72" aria-hidden="true">
     <defs>
       <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
@@ -98,6 +105,71 @@ export function trophySVG(def, earned = true, size = 72) {
     <rect x="18" y="55" width="36" height="7" rx="3.2" fill="${dark}"/>
     <text x="36" y="28.5" text-anchor="middle" font-size="14" font-weight="800" fill="${textColor}" font-family="ui-sans-serif, system-ui, 'PingFang SC', sans-serif">${esc(label)}</text>
   </svg>`;
+}
+
+// ---------------------------------------------------------------- Python Logo（蓝黄双蛇）
+export function pyLogoSVG(size = 48, cls = "") {
+  return `<svg class="py-logo ${cls}" width="${size}" height="${size}" viewBox="0 0 256 256" aria-hidden="true">
+    <defs>
+      <linearGradient id="pyb-${size}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b9bf0"/><stop offset="1" stop-color="#2b6cb8"/></linearGradient>
+      <linearGradient id="pyy-${size}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe06a"/><stop offset="1" stop-color="#f6b934"/></linearGradient>
+    </defs>
+    <path fill="url(#pyb-${size})" d="M126.916 0C60.68 0 64.972 28.706 64.972 28.706l.063 29.742h63.08v8.928H40.786S0 63.186 0 130.118c0 66.932 35.571 64.559 35.571 64.559h21.233v-31.061s-1.144-35.571 34.997-35.571h60.254s33.835.547 33.835-32.713V33.471S190.429 0 126.916 0zM90.978 15.331c6.36 0 11.503 5.144 11.503 11.503 0 6.36-5.143 11.503-11.503 11.503-6.359 0-11.503-5.143-11.503-11.503 0-6.359 5.144-11.503 11.503-11.503z"/>
+    <path fill="url(#pyy-${size})" d="M128.05 256c66.236 0 61.944-28.706 61.944-28.706l-.063-29.742h-63.08v-8.928h87.329S256 192.814 256 125.882c0-66.932-35.571-64.559-35.571-64.559h-21.233v31.061s1.144 35.571-34.997 35.571h-60.254s-33.835-.547-33.835 32.713v56.861S64.967 256 128.05 256zm35.938-15.331c-6.36 0-11.503-5.144-11.503-11.503 0-6.36 5.143-11.503 11.503-11.503 6.359 0 11.503 5.143 11.503 11.503 0 6.359-5.144 11.503-11.503 11.503z"/>
+  </svg>`;
+}
+
+// 选择并压缩头像（居中裁方 480px → JPEG DataURL）
+export function pickAvatarFile(onDone) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.style.display = "none";
+  document.body.appendChild(input);
+  input.addEventListener("change", () => {
+    const file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { toast("请选择图片文件（JPG / PNG 等）", "error"); return; }
+    if (file.size > 12 * 1024 * 1024) { toast("图片过大，请选择 12MB 以内的照片", "error"); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 480;
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = size; canvas.height = size;
+        const g = canvas.getContext("2d");
+        g.fillStyle = "#0f1b36"; g.fillRect(0, 0, size, size);
+        g.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        let dataUrl;
+        try { dataUrl = canvas.toDataURL("image/jpeg", 0.86); } catch (err) { toast("图片处理失败，请换一张试试", "error"); return; }
+        onDone(dataUrl);
+      };
+      img.onerror = () => toast("图片解析失败，请换一张试试", "error");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  input.click();
+}
+
+// 学习时长格式化：累计（≥1 小时按小时，≥10 小时取整）
+export function fmtStudyTotal(sec) {
+  const h = (sec || 0) / 3600;
+  if (h >= 10) return `${Math.round(h)} 小时`;
+  if (h >= 1) return `${h.toFixed(1)} 小时`;
+  const m = Math.floor((sec || 0) / 60);
+  return m < 1 && sec > 0 ? "<1 分钟" : `${m} 分钟`;
+}
+export function fmtStudyToday(sec) {
+  if (!sec || sec <= 0) return "0 分钟";
+  const m = Math.floor(sec / 60);
+  if (m < 1) return "<1 分钟";
+  if (m >= 60) return `${(m / 60).toFixed(1)} 小时`;
+  return `${m} 分钟`;
 }
 
 // ---------------------------------------------------------------- Toast

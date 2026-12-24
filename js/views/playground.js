@@ -1,4 +1,4 @@
-// 代码演练场：自由编写、运行 Python（Pyodide 本地解释器）+ 示例库
+// 编程实验室：自由编写、运行 Python（Pyodide 本地解释器）+ 示例库
 import { SNIPPETS, DEFAULT_SNIPPET, PYODIDE_VERSION } from "../defs.js";
 import { runner } from "../runner.js";
 import { Store } from "../store.js";
@@ -39,7 +39,7 @@ export function renderPlayground(root, ctx) {
   root.innerHTML = `<div class="page playground-page">
     <header class="page-head pg-head">
       <div>
-        <span class="eyebrow">Playground · 代码演练场</span>
+        <span class="eyebrow">Playground · 编程实验室</span>
         <h1>自由编写，立即运行</h1>
         <p class="page-desc">内置真实的 CPython 解释器（Pyodide ${PYODIDE_VERSION} · WebAssembly），代码完全在浏览器本地执行，无需安装任何环境。支持 <code>input()</code>（在「输入」框中每行填一个值）、按 <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> 运行；死循环超过 10 秒会自动中止并重启解释器。</p>
       </div>
@@ -111,7 +111,7 @@ export function renderPlayground(root, ctx) {
       const res = await runner.run(ta.value, { stdin: editor.getStdin() });
       showRunResult(editor, res);
       setChip(runner.ready ? "ready" : runner.status === "error" ? "error" : "idle");
-      const { newTrophies } = Store.recordRun();
+      const { newTrophies } = Store.recordRun("playground");
       toastTrophies(newTrophies);
       if (runner.ready) rtText.textContent = `Python 3.13 就绪 · 浏览器本地运行 · 已运行 ${Store.state.stats.runs || 0} 次`;
       persist();

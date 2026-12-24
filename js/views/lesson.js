@@ -11,7 +11,7 @@ export function renderLesson(root, ctx, cid, anchor) {
   const ch = getChapter(cid);
   const lesson = getLesson(cid, anchor);
   if (!ch || !lesson) {
-    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该课程。<a href="#/learn">返回学习路径</a></div></div>`;
+    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该课程。<a href="#/learn">返回学习中心</a></div></div>`;
     return;
   }
   if (!Store.isChapterUnlocked(cid)) {
@@ -20,7 +20,7 @@ export function renderLesson(root, ctx, cid, anchor) {
       <div class="empty-icon">${icon("lock", 30)}</div>
       <h2>本章尚未解锁</h2>
       <p>请先通过「${esc(prev ? prev.title : "上一关")}」的闯关测试，再来学习本章。</p>
-      <a class="btn btn-primary" href="#/learn">${icon("arrowLeft", 16)} 返回学习路径</a>
+      <a class="btn btn-primary" href="#/learn">${icon("arrowLeft", 16)} 返回学习中心</a>
     </div></div>`;
     return;
   }
@@ -50,7 +50,7 @@ export function renderLesson(root, ctx, cid, anchor) {
     <div class="lesson-layout">
       <aside class="lesson-side">
         <div class="side-card card">
-          <a class="side-back" href="#/learn">${icon("arrowLeft", 14)} 学习路径</a>
+          <a class="side-back" href="#/learn">${icon("arrowLeft", 14)} 学习中心</a>
           <div class="side-ch">
             <span class="side-ch-icon">${icon(ch.icon, 20)}</span>
             <div><span class="eyebrow">${esc(ch.eyebrow)}</span><h2>${esc(ch.title)}</h2></div>
@@ -71,7 +71,7 @@ export function renderLesson(root, ctx, cid, anchor) {
         </details>
 
         <nav class="crumbs">
-          <a href="#/learn">学习路径</a><span>${icon("chevronRight", 12)}</span>
+          <a href="#/learn">学习中心</a><span>${icon("chevronRight", 12)}</span>
           <a href="#/learn/${cid}">${esc(ch.title)}</a><span>${icon("chevronRight", 12)}</span>
           <span class="crumb-now">第 ${idx + 1} 节</span>
         </nav>
@@ -146,7 +146,7 @@ export function renderLesson(root, ctx, cid, anchor) {
     try {
       const res = await runner.run(editor.getCode(), { stdin: editor.getStdin() });
       showRunResult(editor, res);
-      const { newTrophies } = Store.recordRun();
+      const { newTrophies } = Store.recordRun("lesson");
       toastTrophies(newTrophies);
     } finally {
       editor.setRunning(false);

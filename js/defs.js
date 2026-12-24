@@ -1,12 +1,22 @@
 // 等级、奖杯、演练场示例等静态定义
+// 等级（命名对齐「Python Master 成长计划」段位体系）
 export const LEVELS = [
-  { lv: 1, name: "青铜学徒", min: 0, color: "#b0794f", soft: "#f6ece4", desc: "刚刚起步，保持好奇" },
-  { lv: 2, name: "白银学徒", min: 10, color: "#7c8ba1", soft: "#eef1f6", desc: "已经写出第一段程序" },
-  { lv: 3, name: "黄金码农", min: 25, color: "#d99a1e", soft: "#fdf4df", desc: "控制流与数据结构入门" },
-  { lv: 4, name: "铂金工程师", min: 45, color: "#0e9f9a", soft: "#e2f6f5", desc: "模块化与异常处理得心应手" },
-  { lv: 5, name: "钻石架构师", min: 65, color: "#3b82f6", soft: "#e6efff", desc: "面向对象与标准库融会贯通" },
-  { lv: 6, name: "星耀大师", min: 85, color: "#8b5cf6", soft: "#f0eaff", desc: "只差最后一段冲刺" },
-  { lv: 7, name: "传奇 Python 大师", min: 100, color: "#f97316", soft: "#fff0e3", desc: "全部课程与闯关通关，登顶！" },
+  { lv: 1, name: "编程启蒙者", min: 0, color: "#c9803f", soft: "#2a1f14", desc: "刚刚起步，保持好奇" },
+  { lv: 2, name: "Python 学徒", min: 10, color: "#b9c6da", soft: "#1d2637", desc: "已经写出第一段程序" },
+  { lv: 3, name: "语法掌控者", min: 25, color: "#f5b942", soft: "#2c2412", desc: "控制流与数据结构入门" },
+  { lv: 4, name: "模块工程师", min: 45, color: "#4a9bff", soft: "#132340", desc: "模块化与异常处理得心应手" },
+  { lv: 5, name: "面向对象设计师", min: 65, color: "#a78bfa", soft: "#1f1a3a", desc: "类与对象融会贯通" },
+  { lv: 6, name: "标准库大师", min: 85, color: "#22d3ee", soft: "#0f2a33", desc: "标准库信手拈来，只差最后冲刺" },
+  { lv: 7, name: "Python 大师", min: 100, color: "#ffd43b", soft: "#2e2710", desc: "全部课程与闯关通关，登顶！" },
+];
+
+// 段位荣誉奖杯（首页「我的荣誉奖杯」陈列的 5 座，达成对应等级即点亮）
+export const RANK_TROPHIES = [
+  { id: "rank_1", name: "编程启蒙者", minLv: 1, color: "#c9803f", icon: "1", desc: "达到 Lv.1 编程启蒙者" },
+  { id: "rank_2", name: "Python学徒", minLv: 2, color: "#b9c6da", icon: "2", desc: "达到 Lv.2 Python 学徒" },
+  { id: "rank_3", name: "语法掌控者", minLv: 3, color: "#f5b942", icon: "3", desc: "达到 Lv.3 语法掌控者" },
+  { id: "rank_4", name: "模块工程师", minLv: 4, color: "#3f8cff", icon: "4", desc: "达到 Lv.4 模块工程师" },
+  { id: "rank_5", name: "Python大师", minLv: 7, color: "#ffd54a", icon: "★", desc: "达到 Lv.7 Python 大师" },
 ];
 
 export const SPECIAL_TROPHIES = [

@@ -10,7 +10,7 @@ export function renderCheckpoint(root, ctx, cid) {
   const ch = getChapter(cid);
   const quiz = getQuiz(cid);
   if (!ch || !quiz.length) {
-    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该闯关。<a href="#/learn">返回学习路径</a></div></div>`;
+    root.innerHTML = `<div class="page"><div class="empty-card card">未找到该闯关。<a href="#/learn">返回学习中心</a></div></div>`;
     return;
   }
   const st = Store.chapterStats(cid);
@@ -22,7 +22,7 @@ export function renderCheckpoint(root, ctx, cid) {
 
   // ---------- 门槛 1：未解锁 ----------
   if (!unlocked) {
-    root.innerHTML = `<div class="page"><a class="back-link" href="#/learn">${icon("arrowLeft", 15)} 返回学习路径</a>
+    root.innerHTML = `<div class="page"><a class="back-link" href="#/learn">${icon("arrowLeft", 15)} 返回学习中心</a>
       <div class="card empty-card">
         <div class="empty-icon">${icon("lock", 30)}</div>
         <h2>连闯关入口都还没解锁</h2>
