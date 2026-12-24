@@ -25,3 +25,5 @@ venv/
 # 桌面版构建产物与第三方运行文件
 dist/
 desktop/vendor/
+ios/vendor/
+build-ios/

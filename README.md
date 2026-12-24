@@ -94,10 +94,16 @@ npx serve -l 8765
 | 平台 | 产物 | 生成方式 | 说明 |
 |---|---|---|---|
 | macOS | `dist/PythonMaster-1.0.0-macOS.dmg`（约 8 MB） | `bash desktop/build_dmg.sh` | 双击打开镜像，把 `Python Master.app` 拖进 `Applications` 即安装。应用为本机 ad-hoc 签名（未公证），从网络下载后首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」一次 |
-| iPad / iPhone | `dist/PythonMaster-iPadOS-1.0.0.ipa`（未签名） | 推送到 GitHub 后由 Actions 自动构建（`.github/workflows/ios-ipa.yml`，runner `macos-15`） | iPadOS 15+，iPad / iPhone 通用。IPA 未签名，不能双击安装，需自签工具安装（AltStore / Sideloadly / 爱思助手 / TrollStore 等）；免费 Apple ID 自签 7 天有效，付费开发者账号 1 年 |
+| iPad / iPhone | `dist/PythonMaster-iPadOS-1.0.0.ipa`（未签名，约 5.6 MB） | `bash ios/build_ipa.sh`（本地交叉编译，无需 Xcode） | iPadOS 15+，iPad / iPhone 通用。IPA 未签名，不能双击安装，需自签工具安装（AltStore / Sideloadly / 爱思助手 / TrollStore 等）；免费 Apple ID 自签 7 天有效，付费开发者账号 1 年 |
 
-iPadOS 版工程在 `ios/`：`main.swift`（UIApplication + WKWebView + 本地 HTTP 服务 + PHPicker 选头像）、`Info.plist`、`Assets.xcassets/`（1024 图标 + 启动背景色）、`merge_plist.py`（合并 actool 生成的 Info 键）。构建产物另发布在 `ios-build` 分支：
-`https://github.com/fld-dermot/pymaster/raw/ios-build/PythonMaster-iPadOS-1.0.0.ipa`
+iPadOS 版工程在 `ios/`：`main.m`（Objective-C：UIApplication + WKWebView + POSIX 本地 HTTP 服务 + PHPicker 选头像）、`Info.plist`、`AppIcon-1024.png`、`build_ipa.sh`。构建依赖开源的 theos `iPhoneOS16.5.sdk`（仅本机使用、不入库），首次构建前执行：
+
+```bash
+git clone --filter=blob:none --no-checkout --depth 1 git@github.com:theos/sdks.git /tmp/theos-sdks
+cd /tmp/theos-sdks && git sparse-checkout init --no-cone
+# 按 ios/README-SDK.txt 写入稀疏规则（只取所需框架头文件与 tbd 链接桩，约 53 MB）
+git checkout master && cp -R iPhoneOS16.5.sdk "<项目>/ios/vendor/"
+```
 
 ---
 
@@ -129,13 +135,12 @@ iPadOS 版工程在 `ios/`：`main.swift`（UIApplication + WKWebView + 本地 H
 │       ├── settings.js       # 设置
 │       ├── reference.js      # 语法查询库
 │       └── playground.js     # 编程实验室
-├── .github/workflows/
-│   └── ios-ipa.yml           # iPadOS 版云端构建：swiftc 交叉编译 → ad-hoc 签名 → 打包 IPA → 发布 ios-build 分支
 ├── ios/                      # iPadOS / iPhone 版（iOS 15+）
-│   ├── main.swift            # 原生外壳：本地 HTTP 服务 + WKWebView + PHPicker 头像选择
+│   ├── main.m                # 原生外壳（ObjC）：POSIX 本地 HTTP 服务 + WKWebView + PHPicker 头像选择
 │   ├── Info.plist            # Bundle ID：cn.fld-dermot.pymaster.ios，iPad / iPhone 通用
-│   ├── Assets.xcassets/      # AppIcon（1024 不透明）+ LaunchBackground 启动色
-│   └── merge_plist.py        # 合并 actool 生成的 Info 键
+│   ├── AppIcon-1024.png      # 1024 不透明图标（脚本缩放出各尺寸图标）
+│   ├── build_ipa.sh          # 本地交叉编译 → ad-hoc 签名 → dist/PythonMaster-iPadOS-<版本>.ipa
+│   └── vendor/iPhoneOS16.5.sdk/  # theos iPhoneOS SDK 最小子集（构建缓存，不入库）
 ├── desktop/                  # macOS 桌面单机版
 │   ├── main.swift            # 原生外壳：本地 HTTP 服务 + WKWebView 窗口 + 菜单 + 文件选择
 │   ├── Info.plist            # 应用包信息（Bundle ID：cn.fld-dermot.pymaster）
