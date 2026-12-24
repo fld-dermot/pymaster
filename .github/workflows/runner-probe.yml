@@ -1,0 +1,11 @@
+name: Runner Probe
+on: push
+jobs:
+  probe-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ubuntu runner ok $(date -u)"
+  probe-macos14:
+    runs-on: macos-14
+    steps:
+      - run: echo "macos14 runner ok $(date -u)"
