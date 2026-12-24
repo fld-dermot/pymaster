@@ -74,9 +74,23 @@ npx serve -l 8765
 浏览器打开 <http://127.0.0.1:8765>。
 
 > 首次运行任意代码会从 CDN 加载 Pyodide 运行时（约十几 MB，首次约 5 秒，之后走浏览器缓存）。
-> 若更换了 Pyodide 版本，请同步修改 `js/defs.js` 中的 `PYODIDE_VERSION` 与 `PYODIDE_CDN`。
+> 若更换了 Pyodide 版本，请同步修改 `js/py-worker.js` 中的 `PYODIDE_VER` 与 `PYODIDE_CDN`。
 
 ---
+
+## 桌面单机版（macOS）
+
+除网页版外，项目还提供一个原生桌面应用形态：**`Python Master.app`**（Swift + WKWebView 外壳，内置本地静态服务与 Pyodide 解释器）。
+
+- **安装位置**：`/Applications/Python Master.app`（可在启动台直接打开；本机已安装）
+- **重新构建**：`bash desktop/build.sh` → 产出 `dist/Python Master.app`，再复制到 `/Applications` 即可
+- **离线可用**：应用包内自带网页资源、课程数据与 Pyodide v0.28.3 核心文件（`pyodide.js`、`pyodide.asm.js`、`pyodide.asm.wasm`、`python_stdlib.zip`、`pyodide-lock.json`，共约 12MB），运行代码不再依赖外网
+- **原生体验**：独立窗口（1400×900，深色标题栏）、系统菜单（编辑/显示/窗口，支持 ⌘C/⌘V/⌘R 与缩放）、头像上传走系统文件选择框、外部链接自动交给默认浏览器
+- **工作原理**：应用启动时在 `127.0.0.1:17865`（被占用则顺延）起一个仅本机可访问的静态服务，WKWebView 加载其中的页面；`js/py-worker.js` 会优先探测同源 `pyodide/` 目录，命中则用内置解释器，否则回退 CDN（网页版仍是 CDN）
+- **数据存储**：桌面版使用独立的 WebKit 本地存储（与浏览器网页版互不影响），窗口关闭即退出应用，学习数据自动保存
+
+---
+
 
 ## 目录结构
 
@@ -105,6 +119,12 @@ npx serve -l 8765
 │       ├── settings.js       # 设置
 │       ├── reference.js      # 语法查询库
 │       └── playground.js     # 编程实验室
+├── desktop/                  # macOS 桌面单机版
+│   ├── main.swift            # 原生外壳：本地 HTTP 服务 + WKWebView 窗口 + 菜单 + 文件选择
+│   ├── Info.plist            # 应用包信息（Bundle ID：cn.fld-dermot.pymaster）
+│   ├── AppIcon.icns          # 应用图标（深蓝底 + Python 双蛇）
+│   ├── build.sh              # 一键打包：下载/复用 Pyodide → 组装 .app → 编译 Swift → 临时签名
+│   └── vendor/pyodide/       # 内置解释器文件（构建产物，不入库）
 ├── data/
 │   ├── curriculum.json       # 8 章 66 节课程正文（清洗后的官方教程 HTML）+ 可运行案例
 │   ├── quizzes.json          # 8 章闯关题（单选 / 编程题及测试代码）
@@ -158,4 +178,4 @@ python3 tools/test_content.py        # 本地 CPython 预检全部案例与编�
 - 闯关题按难度分组、错题本与重做
 - 学习笔记 / 收藏语法条目
 - 通过 GitHub API 同步学习进度（当前仅本地存储，换设备不同步）
-- PWA 离线缓存（Service Worker 缓存 Pyodide 与数据）
+- PWA 离线缓存（Service Worker 缓存 Pyodide 与数据；桌面单机版已内置解释器可离线使用）

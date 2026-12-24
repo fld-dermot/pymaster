@@ -21,3 +21,7 @@ venv/
 
 # 工作区助手记录
 .workbuddy/
+
+# 桌面版构建产物与第三方运行文件
+dist/
+desktop/vendor/

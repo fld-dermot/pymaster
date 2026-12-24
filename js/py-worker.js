@@ -5,10 +5,34 @@ let initPromise = null;
 
 function post(msg) { self.postMessage(msg); }
 
+// 解释器来源：桌面单机版随应用包内置 ../pyodide/（离线可用），网页版回退 CDN
+const PYODIDE_VER = "v0.28.3";
+const PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/" + PYODIDE_VER + "/full/";
+const PYODIDE_LOCAL = new URL("../pyodide/", self.location.href).href;
+
+async function pickPyodideBase() {
+  try {
+    const r = await fetch(PYODIDE_LOCAL + "pyodide-lock.json", { method: "HEAD", cache: "no-store" });
+    if (r.ok) return PYODIDE_LOCAL;
+  } catch (e) {}
+  return PYODIDE_CDN;
+}
+
 async function init() {
-  post({ type: "status", status: "loading", message: "正在下载 Python 解释器（首次约 15MB，之后走浏览器缓存）…" });
-  importScripts("https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js");
-  pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/" });
+  const base = await pickPyodideBase();
+  post({ type: "status", status: "loading", message: base === PYODIDE_LOCAL ? "正在启动内置 Python 解释器…" : "正在下载 Python 解释器（首次约 15MB，之后走浏览器缓存）…" });
+  try {
+    importScripts(base + "pyodide.js");
+    pyodide = await loadPyodide({ indexURL: base });
+  } catch (err) {
+    if (base === PYODIDE_LOCAL) {
+      // 内置解释器文件异常时仍尝试在线源，避免完全不可用
+      importScripts(PYODIDE_CDN + "pyodide.js");
+      pyodide = await loadPyodide({ indexURL: PYODIDE_CDN });
+    } else {
+      throw err;
+    }
+  }
   await pyodide.runPythonAsync(`
 import sys, io, builtins, traceback, time
 

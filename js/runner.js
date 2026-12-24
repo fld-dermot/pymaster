@@ -25,7 +25,7 @@ class Runner {
   }
 
   spawn() {
-    this.setStatus("loading", "正在加载 Python 解释器（首次约 15MB，之后会使用浏览器缓存）…");
+    this.setStatus("loading", "正在加载 Python 解释器…");
     let w;
     try {
       w = new Worker(new URL("./py-worker.js", import.meta.url));
@@ -63,7 +63,7 @@ class Runner {
         this.pending.delete(id);
         p.resolve({
           status: "error", stdout: "", ms: 0, testsPassed: null,
-          stderr: `Python 解释器加载失败：${msg}\n\n可能原因：\n• 网络无法访问 cdn.jsdelivr.net（可切换网络后重试）\n• 浏览器过旧，不支持 WebAssembly\n\n课程正文与语法查询不受影响。`,
+          stderr: `Python 解释器加载失败：${msg}\n\n可能原因：\n• 网页版网络无法访问 cdn.jsdelivr.net（可切换网络后重试）\n• 桌面版应用包不完整（请重新安装应用）\n• 浏览器过旧，不支持 WebAssembly\n\n课程正文与语法查询不受影响。`,
         });
       }
     };
